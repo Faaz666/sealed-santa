@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sealed — Secret Santa</title>
+<meta name="description" content="Secret Santa for friends where nobody — not even the organizer — can see who drew whom. Each match is encrypted to its giver.">
+<meta property="og:title" content="Sealed — Secret Santa">
+<meta property="og:description" content="Draw names for your group. Every match is sealed: only the giver can open it, not even the organizer.">
+<meta name="theme-color" content="#b2152b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23b2152b'/%3E%3Cpath d='M20 9.5l2.7 6.2 6.7.6-5.1 4.4 1.5 6.6L20 23.8l-5.8 3.5 1.5-6.6-5.1-4.4 6.7-.6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141011);--ink:light-dark(#1f1517,#f5eded);--mute:light-dark(#6e5d60,#b7a6a8);
+--line:light-dark(#ecdfdf,#362b2d);--soft:light-dark(#faf5f4,#1d1718);--card:light-dark(#ffffff,#1b1516);
+--red:light-dark(#b2152b,#8c1222);--red2:light-dark(#8e0f21,#6c0d1a);--pine:light-dark(#17603f,#62c697);
+--paper:#fffaf6;--paper2:#f3e7e2;--paper3:#ead9d3;--envline:#d8c4be;--wax:#7c0d1b;
+--serif:"Young Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5.4vw,54px);letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,30px)}
+h3{font-size:20px}
+p{margin:0}
+a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid light-dark(#1f1517,#fff);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+
+/* header */
+.unused-claude-header{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px clamp(16px,4vw,40px);background:var(--red);color:#fff;
+ --claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-radius:999px;--claude-font-family:var(--sans)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:22px/1 var(--serif);color:#fff;margin-inline-end:auto}
+.brand svg{width:30px;height:30px}
+.navlink{color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:999px}
+.navlink:hover{background:rgba(255,255,255,.12)}
+
+/* bands */
+.band{background:var(--red);color:#fff;position:relative;overflow:hidden}
+.band .wrap{position:relative}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,80px) clamp(40px,6vw,72px)}
+.hero p.lede{font-size:clamp(17px,1.6vw,19px);max-width:34em;margin-top:18px;color:rgba(255,255,255,.9)}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.art{width:100%;height:auto;display:block;max-height:440px}
+.flake{fill:rgba(255,255,255,.16)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .artbox{order:-1;max-width:420px;margin:0 auto;width:100%}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;font-weight:600;font-size:16px;text-decoration:none;background:var(--red);color:#fff;transition:transform .12s,background .15s}
+.btn:hover{background:var(--red2)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.light{background:#fff;color:var(--red)}
+.btn.light:hover{background:#fbeeee}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn.ghost:hover{background:rgba(127,127,127,.1)}
+.btn.quiet{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.quiet:hover{background:var(--line)}
+.btn.small{min-height:38px;padding:0 14px;font-size:14px}
+.btn.pine{background:var(--pine);color:light-dark(#fff,#0c1a13)}
+.linkbtn{background:none;border:0;padding:6px 4px;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:36px}
+.linkbtn:hover{color:var(--ink)}
+
+/* layout */
+.sec{padding-block:clamp(32px,5vw,56px)}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start}
+@media(max-width:880px){.cols{grid-template-columns:1fr}}
+.stack>*+*{margin-top:clamp(20px,3vw,28px)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.panel h2+p,.panel h3+p{margin-top:6px;color:var(--mute)}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spread{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+
+/* forms */
+label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px}
+label small{font-weight:400;color:var(--mute)}
+input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);min-height:46px}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+input:focus,textarea:focus,select:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px light-dark(#f6d3d8,#4a1720)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:16px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--red)}
+
+/* group band */
+.gband{padding-block:clamp(28px,4vw,48px)}
+.gtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+@media(max-width:760px){.gtop{grid-template-columns:1fr}}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;color:rgba(255,255,255,.88)}
+.meta b{color:#fff;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.16);color:#fff}
+.chip i{width:8px;height:8px;border-radius:50%;background:#fff;display:block}
+.chip.done i{background:#8ff0bd}
+.days{text-align:right}
+.days b{display:block;font:clamp(48px,7vw,76px)/1 var(--serif)}
+@media(max-width:760px){.days{text-align:left}}
+
+/* people */
+.people{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.people li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;background:var(--red)}
+.people .nm{flex:1;font-weight:600}
+.people .tag{font-size:13px;color:var(--mute)}
+.xbtn{background:none;border:0;cursor:pointer;color:var(--mute);width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1}
+.xbtn:hover{background:var(--line);color:var(--ink)}
+
+/* excl chips */
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pair{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:14px;font-weight:500}
+.pair .xbtn{width:30px;height:30px;font-size:17px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);margin-top:28px}
+.step{border-top:3px solid var(--red);padding-top:16px}
+.step h3{margin-bottom:8px}
+.step p{color:var(--mute)}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+
+/* groups list */
+.glist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.glist a{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--soft);text-decoration:none;border:1px solid transparent}
+.glist a:hover{border-color:var(--red)}
+.glist svg{flex:none;width:42px;height:30px}
+.glist b{display:block;font-weight:600}
+
+/* envelope reveal */
+.reveal{display:grid;justify-items:center;gap:20px;padding:clamp(56px,7vw,90px) 0 8px;text-align:center}
+.env{position:relative;width:min(380px,92%);aspect-ratio:3/2;perspective:900px}
+.env .back{position:absolute;inset:0;background:var(--paper3);border-radius:10px}
+.env .card{position:absolute;left:7%;right:7%;top:7%;height:86%;background:#fff;color:#1f1517;border-radius:8px;z-index:1;display:flex;flex-direction:column;align-items:center;padding-top:9%;gap:4px;transition:transform .9s cubic-bezier(.2,.8,.2,1) .45s;box-shadow:0 2px 0 var(--paper2)}
+.env .card small{font-size:13px;color:#6e5d60}
+.env .card b{font:clamp(24px,4vw,32px)/1.1 var(--serif);font-weight:400;padding:0 10px}
+.env .pocket{position:absolute;inset:0;background:var(--paper);border-radius:10px;z-index:2;clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);box-shadow:inset 0 0 0 2px var(--envline)}
+.env .pocket::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 49.6%,var(--envline) 49.6%,var(--envline) 50.4%,transparent 50.4%) left bottom/50% 58% no-repeat,linear-gradient(to top left,transparent 49.6%,var(--envline) 49.6%,var(--envline) 50.4%,transparent 50.4%) right bottom/50% 58% no-repeat;opacity:.7}
+.env .flap{position:absolute;left:0;right:0;top:0;height:58%;background:var(--paper2);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;z-index:3;transition:transform .6s ease,z-index 0s .3s}
+.env .wax{position:absolute;left:50%;top:58%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:4;transition:opacity .3s,transform .3s}
+.env.open .flap{transform:rotateX(180deg);z-index:0}
+.env.open .wax{opacity:0;transform:translate(-50%,-50%) scale(1.3)}
+.env.open .card{transform:translateY(-58%)}
+@media(prefers-reduced-motion:reduce){.env *{transition:none!important}}
+
+/* giftee */
+.wish{display:grid;gap:14px;margin-top:16px}
+.wish div{border-left:3px solid var(--red);padding:2px 0 2px 14px}
+.wish dt{font-size:14px;color:var(--mute);font-weight:600}
+.wish dd{margin:2px 0 0;white-space:pre-wrap}
+.empty{padding:16px;border-radius:12px;background:var(--soft);color:var(--mute)}
+
+/* studio */
+.studio{border:0;background:var(--red);color:#fff}
+.studio h2+p{color:rgba(255,255,255,.85)}
+.log{display:grid;gap:12px;margin-top:18px;max-height:min(60vh,560px);overflow:auto;padding-right:4px;scroll-behavior:smooth}
+.msg{padding:12px 16px;border-radius:16px;max-width:92%;line-height:1.5}
+.msg.user{background:rgba(255,255,255,.16);justify-self:end;border-bottom-right-radius:4px}
+.msg.assistant{background:#fff;color:#1f1517;justify-self:start;border-bottom-left-radius:4px}
+.msg.assistant p+p,.msg.assistant ul,.msg.assistant ol,.msg.assistant h4{margin-top:8px}
+.msg.assistant ul,.msg.assistant ol{padding-left:20px;margin-bottom:0}
+.msg.assistant li+li{margin-top:4px}
+.msg.assistant h4{font:17px/1.2 var(--serif);font-weight:400;margin-bottom:0}
+.msg .src{margin-top:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 12px}
+.msg .err{color:#b2152b;font-size:14px}
+.msg .useq{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;font-size:14px;font-weight:500}
+.chips button:hover{background:rgba(255,255,255,.26)}
+.composer{display:flex;gap:10px;margin-top:14px;align-items:flex-end}
+.composer textarea{flex:1;min-height:50px;height:50px;background:#fff;color:#1f1517;border-color:transparent}
+.studio .check{color:#fff;font-size:14px;margin-top:10px}
+.studio .linkbtn{color:rgba(255,255,255,.8)}
+
+/* notes */
+.thread{display:grid;gap:8px;margin-top:12px;max-height:320px;overflow:auto}
+.note{padding:10px 14px;border-radius:14px;background:var(--soft);max-width:88%;white-space:pre-wrap}
+.note.me{justify-self:end;background:light-dark(#f8e3e6,#3a1a1f)}
+.note small{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;background:var(--soft);font-weight:600;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+
+/* misc */
+.invite{background:rgba(0,0,0,.16);border-radius:16px;padding:16px 18px;max-width:420px}
+.invite p{font-size:14px;color:rgba(255,255,255,.88)}
+.code{font:600 22px/1 var(--sans);letter-spacing:.08em}
+.notice{padding:14px 16px;border-radius:12px;background:light-dark(#fff4e5,#2b2113);color:light-dark(#5c3b00,#f3d49b);font-size:15px}
+.ok{color:var(--pine);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:min(92vw,480px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:18px;padding:24px;max-width:min(92vw,440px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,10,12,.5)}
+dialog p{margin:10px 0 20px;color:var(--mute)}
+footer{border-top:1px solid var(--line);padding-block:28px;color:var(--mute);font-size:14px}
+.trust{display:grid;gap:10px;margin-top:10px}
+.trust li{color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+
+/* pass mode */
+.passbox{min-height:60vh;display:grid;place-items:center;text-align:center;padding-block:40px}
+.passbox h1{margin-bottom:14px}
+.bigname{font:clamp(44px,9vw,88px)/1 var(--serif)}
+.skel{height:14px;border-radius:7px;background:var(--soft);margin-top:10px}
+
+header.top{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px clamp(16px,4vw,40px);background:var(--red);color:#fff}
+.codebox{font:13px/1.45 ui-monospace,Consolas,monospace;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:120px;overflow:auto;margin-top:12px;user-select:all}
+.band .codebox{background:rgba(0,0,0,.18);border-color:transparent;color:#fff}
+.ai .row .btn{flex:1 1 auto}
+.prompt{white-space:pre-wrap;font-size:14px;background:rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;max-height:180px;overflow:auto;margin-top:14px;color:rgba(255,255,255,.92)}
+.chips button[aria-pressed=true]{background:#fff;color:var(--red)}
+ol.howto{padding-left:20px;margin:12px 0 0}ol.howto li+li{margin-top:6px}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="#" aria-label="Sealed home">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#b2152b" stroke-width="1.6"/><path d="M20 11.5l2.4 5.6 6 .5-4.6 3.9 1.4 5.9-5.2-3.2-5.2 3.2 1.4-5.9-4.6-3.9 6-.5z" fill="#b2152b"/></svg>
+  Sealed
+ </a>
+ <a class="navlink" href="#pass">Pass the phone</a>
+</header>
+<main id="app"><div class="wrap sec"><p class="muted">Loading…</p></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row" style="justify-content:flex-end"><button class="btn quiet small" id="dlgNo">Cancel</button><button class="btn small" id="dlgYes">Confirm</button></div></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="sealsym" viewBox="0 0 100 100">
+   <circle cx="50" cy="50" r="40" fill="var(--wax)"/>
+   <circle cx="20" cy="38" r="9" fill="var(--wax)"/><circle cx="78" cy="26" r="8" fill="var(--wax)"/><circle cx="86" cy="58" r="9" fill="var(--wax)"/><circle cx="62" cy="88" r="9" fill="var(--wax)"/><circle cx="24" cy="74" r="10" fill="var(--wax)"/><circle cx="44" cy="12" r="8" fill="var(--wax)"/>
+   <circle cx="50" cy="50" r="29" fill="none" stroke="#a3283a" stroke-width="3"/>
+   <path d="M50 30l5.6 12.6 13.8 1.3-10.4 9.1 3.1 13.5L50 59.4 37.9 66.5 41 53l-10.4-9.1 13.8-1.3z" fill="#9e2134" stroke="#c0485a" stroke-width="1.5"/>
+   <ellipse cx="38" cy="34" rx="10" ry="5" fill="#fff" opacity=".12" transform="rotate(-30 38 34)"/>
+  </symbol>
+  <symbol id="envsym" viewBox="0 0 300 200">
+   <rect x="1.5" y="1.5" width="297" height="197" rx="8" fill="var(--paper)" stroke="var(--envline)" stroke-width="3"/>
+   <path d="M3 196 L128 98 M297 196 L172 98" stroke="var(--envline)" stroke-width="2.5" fill="none"/>
+   <path d="M3 4 L150 116 L297 4" fill="var(--paper2)" stroke="var(--envline)" stroke-width="3" stroke-linejoin="round"/>
+  </symbol>
+ </defs>
+</svg>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+const BASE=location.origin+location.pathname;
+
+/* ---------- utils ---------- */
+const rid=(n=12)=>{const a='abcdefghjkmnpqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(n));return [...b].map(x=>a[x%a.length]).join('')};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const hues=['#b2152b','#17603f','#8a4b0f','#1f4f8a','#6b2a6e','#0e6c73','#9c3d1d','#3d4a12'];
+function localDate(s){if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function daysTo(s){const d=localDate(s);if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)}
+const fmtDate=s=>{const d=localDate(s);return d?d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}):''};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+function ask(title,body,yes='Confirm'){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=title;$('#dlgP').textContent=body;$('#dlgYes').textContent=yes;
+ const done=v=>{d.close();res(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=()=>done(false);try{d.showModal()}catch{res(confirm(body))}})}
+async function copy(text,msg='Copied.'){try{await navigator.clipboard.writeText(text);toast(msg)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');toast(msg)}catch{toast('Select the text and copy it.')}t.remove()}}
+const wa=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('sealed:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('sealed:'+k,JSON.stringify(v))}catch{toast('This browser won’t save data — private mode?')}}};
+
+/* ---------- encoding: compact, link-safe ---------- */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u(new Uint8Array(await new Response(s).arrayBuffer()))}
+async function unpack(str){const s=new Blob([ub64u(str)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
+
+/* ---------- crypto: ECDH P-256 + AES-GCM, one key pair per person per group ---------- */
+const EC={name:'ECDH',namedCurve:'P-256'};
+async function newKeys(){const k=await crypto.subtle.generateKey(EC,true,['deriveKey']);return{priv:await crypto.subtle.exportKey('jwk',k.privateKey),pub:b64u(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)))}}
+async function seal(pubB64,obj){
+ const pub=await crypto.subtle.importKey('raw',ub64u(pubB64),EC,false,[]);
+ const eph=await crypto.subtle.generateKey(EC,true,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+ const ep=new Uint8Array(await crypto.subtle.exportKey('raw',eph.publicKey));
+ const out=new Uint8Array(65+12+ct.length);out.set(ep,0);out.set(iv,65);out.set(ct,77);return b64u(out)}
+async function unseal(privJwk,box){
+ const u=ub64u(box);
+ const priv=await crypto.subtle.importKey('jwk',privJwk,EC,false,['deriveKey']);
+ const ep=await crypto.subtle.importKey('raw',u.slice(0,65),EC,false,[]);
+ const key=await crypto.subtle.deriveKey({name:'ECDH',public:ep},priv,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(65,77)},key,u.slice(77))))}
+
+/* ---------- the draw: one random loop through everyone, honouring keep-apart pairs ---------- */
+function drawLoop(ids,banned){
+ const n=ids.length,ok=(a,b)=>a!==b&&!banned.has(a+'|'+b);
+ for(let attempt=0;attempt<60;attempt++){
+  const start=shuffle(ids.slice())[0],path=[start],used=new Set(path);let steps=0;
+  const go=()=>{if(++steps>40000)return false;if(path.length===n)return ok(path[n-1],start);
+   const last=path[path.length-1];
+   for(const c of shuffle(ids.filter(x=>!used.has(x)&&ok(last,x)))){path.push(c);used.add(c);if(go())return true;path.pop();used.delete(c)}return false};
+  if(go()){const m={};path.forEach((g,i)=>m[g]=path[(i+1)%n]);return m}
+ }
+ for(let t=0;t<20000;t++){const p=shuffle(ids.slice());if(ids.every((g,i)=>ok(g,p[i]))){const m={};ids.forEach((g,i)=>m[g]=p[i]);return m}}
+ return null}
+
+/* ---------- local state ---------- */
+// orgs: {gid:{g, members:[{n,w,k}], excl:[[n,n]], results, at}} — groups you organise
+// keys: {gid:{n, priv, pub, g, at}} — your own key per group you joined
+const orgs=()=>store.get('orgs',{}),keys=()=>store.get('keys',{});
+const saveOrg=(gid,o)=>{const a=orgs();a[gid]=o;store.set('orgs',a)};
+const saveKey=(gid,k)=>{const a=keys();a[gid]=k;store.set('keys',a)};
+
+/* ---------- illustrations ---------- */
+const flakes=()=>{let s='';const r=n=>(Math.sin(n*99.1)*43758.5453)%1;for(let i=0;i<26;i++){const x=Math.abs(r(i+1))*520,y=Math.abs(r(i+50))*420,z=1.5+Math.abs(r(i+9))*3.5;s+=`<circle class="flake" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${z.toFixed(1)}"/>`}return s};
+const heroArt=()=>`<svg class="art" viewBox="0 0 520 420" role="img" aria-label="A fanned stack of sealed envelopes, one with a wax seal and a gift tag reading for ?">${flakes()}
+ <g transform="rotate(-16 260 230)"><use href="#envsym" x="70" y="110" width="300" height="200"/></g>
+ <g transform="rotate(9 260 230)"><use href="#envsym" x="150" y="90" width="300" height="200"/></g>
+ <g transform="rotate(-4 260 230)"><use href="#envsym" x="95" y="150" width="330" height="220"/><use href="#sealsym" x="222" y="236" width="76" height="76"/>
+  <path d="M98 290 C 70 300, 56 318, 62 340" fill="none" stroke="#e9c9a0" stroke-width="3"/>
+  <g transform="rotate(12 64 346)"><rect x="22" y="330" width="94" height="44" rx="6" fill="#fff" stroke="#e4d3cc" stroke-width="2"/><circle cx="36" cy="352" r="4" fill="none" stroke="#c9b3ab" stroke-width="2"/><text x="48" y="360" font-family="Young Serif, Georgia, serif" font-size="20" fill="#b2152b">for ?</text></g></g></svg>`;
+const miniEnv=()=>`<svg viewBox="0 0 42 30" aria-hidden="true"><use href="#envsym" width="42" height="30"/><use href="#sealsym" x="15" y="11" width="12" height="12"/></svg>`;
+const envelope=(small,name)=>`<div class="env" id="envEl"><div class="back"></div><div class="card"><small>${esc(small)}</small><b>${esc(name)}</b></div><div class="pocket"></div><div class="flap"></div><svg class="wax" viewBox="0 0 100 100"><use href="#sealsym"/></svg></div>`;
+
+/* ---------- wishlist fields ---------- */
+const WISH=[['loves','Things I love','Plants, Studio Ghibli, filter coffee, anything olive green'],['lately','Lately I’m into','Learning to bake sourdough; bouldering on weekends'],['no','Please, no','Scented candles, mugs — I have twelve'],['sizes','Sizes & practical bits','M tops, size 8 shoes, I don’t drink'],['dream','A gift that would make my year','A film camera, or a handwritten letter']];
+const wishForm=pre=>`<div class="grid2">${WISH.map(([k,l,ph],i)=>`<div style="${i===4?'grid-column:1/-1':''}"><label for="${pre}${k}">${l}</label><textarea id="${pre}${k}" maxlength="400" placeholder="${esc(ph)}"></textarea></div>`).join('')}</div>`;
+const readWish=pre=>{const w={};WISH.forEach(([k])=>{const v=($('#'+pre+k)?.value||'').trim();if(v)w[k]=v});return w};
+function wishView(w){const rows=WISH.filter(([k])=>w?.[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(w[k])}</dd></div>`).join('');
+ return rows?`<dl class="wish">${rows}</dl>`:`<p class="empty" style="margin-top:14px">They didn’t write anything. Ask the AI below to help you guess well from what you know about them.</p>`}
+const groupBand=(g,extra='')=>{const d=daysTo(g.date);return `<section class="band"><div class="wrap gband"><div class="gtop"><div>${extra}
+ <h1 style="margin-top:14px">${esc(g.name)}</h1>
+ <div class="meta">${g.budget?`<span>Budget <b>${esc(g.budget)}</b></span>`:''}${g.date?`<span>Exchange <b>${esc(fmtDate(g.date))}</b></span>`:''}${g.org?`<span>Organised by <b>${esc(g.org)}</b></span>`:''}</div>
+ ${g.note?`<p style="margin-top:12px;max-width:44em;color:rgba(255,255,255,.9)">${esc(g.note)}</p>`:''}</div>
+ ${d!=null&&d>=0?`<div class="days"><b>${d}</b>${d===1?'day':'days'} to go</div>`:''}</div></div></section>`};
+const footer=`<footer><div class="wrap">Sealed · a Secret Santa for friends · nothing is stored on a server: links carry the data, and each envelope opens only on its owner’s phone.</div></footer>`;
+
+/* ---------- views ---------- */
+let V={view:'home'};
+function render(){
+ const f={home,org,join,open:openView,pass:passView}[V.view]||home;
+ app.innerHTML=f();window.scrollTo(0,0);after();
+}
+function after(){if(V.view==='pass')patchPass();if(V.view==='org')patchOrg()}
+
+function home(){
+ const os=Object.entries(orgs()).map(([gid,o])=>({gid,name:o.g.name,role:'You’re organising',href:'#org-'+gid,at:o.at}));
+ const ks=Object.entries(keys()).filter(([gid])=>!orgs()[gid]).map(([gid,k])=>({gid,name:k.g?.name,role:k.results?'Names drawn — open your envelope':'Joined as '+k.n,href:k.results?'#open='+k.results:'#joined-'+gid,at:k.at}));
+ const gs=[...os,...ks].sort((a,b)=>(b.at||0)-(a.at||0));
+ return `<section class="band"><div class="wrap hero"><div>
+   <h1>Secret Santa, sealed.</h1>
+   <p class="lede">Draw names for your friends. Each match is encrypted to the person who drew it, so nobody can see who has whom — not even you, the organizer. Nothing is stored on a server.</p>
+   <div class="ctas"><a class="btn light" href="#start">Start a group</a><a class="btn ghost" href="#pass">Drawing in person? Pass the phone</a></div>
+  </div><div class="artbox">${heroArt()}</div></div></section>
+ <section class="wrap sec"><div class="cols">
+  <div class="panel" id="start"><h2>Start a group</h2><p>You’ll get an invite link to drop in your group chat.</p>
+   <form id="createF" autocomplete="off">
+    <label for="cName">Group name</label><input type="text" id="cName" maxlength="60" placeholder="Flat 4B Christmas" required>
+    <div class="grid2"><div><label for="cBudget">Budget</label><input type="text" id="cBudget" maxlength="30" placeholder="₹1,500 or $25"></div><div><label for="cDate">Exchange day</label><input type="date" id="cDate"></div></div>
+    <label for="cNote">Note for everyone <small>(optional)</small></label><textarea id="cNote" maxlength="300" placeholder="We swap at Aisha’s on the 24th. Handmade is very welcome."></textarea>
+    <label for="cMyName">Your name</label><input type="text" id="cMyName" maxlength="40" placeholder="What your friends call you" required>
+    <label class="check"><input type="checkbox" id="cMe" checked> I’m in the draw too</label>
+    <div id="cWishBox">${wishForm('c')}</div>
+    <div class="row" style="margin-top:20px"><button class="btn" type="submit">Create group</button></div>
+   </form></div>
+  <div class="stack">
+   <div class="panel"><h2>Your groups</h2>${gs.length?`<ul class="glist">${gs.map(g=>`<li><a href="${esc(g.href)}">${miniEnv()}<span><b>${esc(g.name||'Untitled group')}</b><span class="muted small">${esc(g.role)}</span></span></a></li>`).join('')}</ul>`:`<p class="muted" style="margin-top:10px">Groups you start or join on this device show up here.</p>`}</div>
+   <div class="panel"><h3>Got a link or code?</h3><p>Paste an invite or results link a friend sent you.</p>
+    <form id="pasteF" style="margin-top:12px" autocomplete="off"><textarea id="pasteIn" placeholder="Paste the link here" style="min-height:60px"></textarea><div class="row" style="margin-top:10px"><button class="btn small" type="submit">Open</button></div></form></div>
+  </div></div></section>
+ <section class="wrap sec" style="padding-top:0"><h2>How the secret stays secret</h2>
+  <div class="steps">
+   <div class="step"><h3>Friends join</h3><p>Each friend opens the invite, writes a little wishlist, and their phone makes a private key. They send the organizer a join code — it holds only their public key.</p></div>
+   <div class="step"><h3>The draw is sealed</h3><p>The organizer pastes the codes and draws. Names go round in one loop, so no two people just swap, and each match is locked to its giver’s key.</p></div>
+   <div class="step"><h3>Everyone opens one link</h3><p>The organizer posts a single results link. Each phone can unlock exactly one envelope — its own. Then plan the gift with Claude or ChatGPT.</p></div>
+  </div></section>${footer}`}
+
+function org(){
+ const o=orgs()[V.gid];if(!o)return `<div class="wrap sec"><div class="panel"><h2>That group isn’t on this device</h2><p>Groups live in the browser that created them.</p><div class="row" style="margin-top:16px"><a class="btn" href="#">Home</a></div></div></div>`;
+ const inviteUrl=BASE+'#join='+o.invite;
+ return groupBand(o.g,`<span class="chip ${o.results?'done':''}"><i></i>${o.results?'Names drawn':'Collecting join codes'}</span>`)+
+ `<section class="wrap sec"><div class="cols"><div class="stack">
+  ${o.results?resultsPanel(o):''}
+  <div class="panel"><h2>${o.results?'Invite link':'1 · Send the invite'}</h2><p>Post this in your group chat. Each friend opens it, fills a wishlist and sends you back a join code.</p>
+   <div class="codebox">${esc(inviteUrl)}</div>
+   <div class="row" style="margin-top:12px"><button class="btn small" data-copy="invite">Copy link</button><a class="btn quiet small" href="${esc(wa(`Join our Secret Santa “${o.g.name}” — add your wishlist here, then send me the code it gives you: ${inviteUrl}`))}" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>
+  <div class="panel"><h2>${o.results?'Add more people':'2 · Paste join codes'}</h2><p>Paste one or many — you can drop a whole chat export here, the codes are picked out.</p>
+   <form id="codesF"><textarea id="codesIn" placeholder="SEAL-…" style="min-height:90px"></textarea><div class="row" style="margin-top:10px"><button class="btn small" type="submit">Add</button></div></form></div>
+ </div><div class="stack">
+  <div class="panel"><h2>Who’s in</h2><ul class="people" id="people"></ul></div>
+  <div class="panel"><h2>${o.results?'Draw again':'3 · Draw'}</h2><p>${o.results?'Someone joined late? Draw again and post the new results link — the old one stops mattering.':'When everyone’s in, draw. You need at least three people.'}</p>
+   <h3 style="margin-top:20px">Keep apart</h3><p class="muted small" style="margin-top:4px">Couples, siblings, anyone who shouldn’t draw each other.</p>
+   <div class="pairs" id="pairs"></div><div id="exBox"></div>
+   <div class="row" style="margin-top:24px"><button class="btn pine" id="drawBtn">${o.results?'Redraw & reseal':'Draw names & seal envelopes'}</button></div></div>
+  ${trust()}
+ </div></div></section>${footer}`}
+function resultsPanel(o){const url=BASE+'#open='+o.results;
+ return `<div class="panel" style="border-color:var(--pine)"><h2>Post the results link</h2><p>Everyone opens this same link. Each phone unlocks only its own envelope — including yours.</p>
+  <div class="codebox">${esc(url)}</div>
+  <div class="row" style="margin-top:12px"><button class="btn pine small" data-copy="results">Copy results link</button><a class="btn quiet small" href="${esc(wa(`Names are drawn for “${o.g.name}”! Open this to see who you’re buying for (only you can see yours): ${url}`))}" target="_blank" rel="noopener">Share on WhatsApp</a>${o.members.some(m=>m.mine)?`<a class="btn quiet small" href="#open=${esc(o.results)}">Open my envelope</a>`:''}</div></div>`}
+function patchOrg(){
+ const o=orgs()[V.gid];if(!o)return;
+ $('#people').innerHTML=o.members.length?o.members.map((m,i)=>{const has=m.w&&Object.keys(m.w).length;return `<li><span class="av" style="background:${hues[i%hues.length]}">${esc(initials(m.n))}</span><span class="nm">${esc(m.n)}${m.mine?' <span class="tag">(you)</span>':''}</span><span class="tag">${has?'wishlist':'no wishlist'}</span><button class="xbtn" data-rm="${i}" aria-label="Remove ${esc(m.n)}">×</button></li>`}).join(''):`<li class="muted">Nobody yet — paste join codes as they arrive.</li>`;
+ const ex=o.excl||[];
+ $('#pairs').innerHTML=ex.length?ex.map((p,i)=>`<span class="pair">${esc(p[0])} ↔ ${esc(p[1])}<button class="xbtn" data-unex="${i}" aria-label="Remove pair">×</button></span>`).join(''):`<span class="muted small">No pairs yet.</span>`;
+ $('#exBox').innerHTML=o.members.length>=2?`<div class="grid2" style="margin-top:8px"><div><label for="exA">Person</label><select id="exA">${o.members.map(m=>`<option>${esc(m.n)}</option>`).join('')}</select></div><div><label for="exB">Shouldn’t get</label><select id="exB">${o.members.map((m,i)=>`<option ${i===1?'selected':''}>${esc(m.n)}</option>`).join('')}</select></div></div><div class="row" style="margin-top:12px"><button class="btn quiet small" id="addEx">Add pair</button></div>`:'';
+ $('#drawBtn').disabled=o.members.length<3;
+}
+
+function join(){
+ const g=V.g;if(!g)return badLink();
+ const k=keys()[g.id];
+ if(k&&V.view==='join'&&!V.again)return joinedView(g,k);
+ return groupBand(g,`<span class="chip"><i></i>You’re invited</span>`)+`<section class="wrap sec"><div class="cols"><div class="panel"><h2>Join ${esc(g.name)}</h2><p>Tell your future Secret Santa a little about you. Your phone then makes a join code to send ${esc(g.org||'the organizer')}.</p>
+  <form id="joinF" autocomplete="off"><label for="jName">Your name</label><input type="text" id="jName" maxlength="40" required placeholder="What your friends call you">${wishForm('j')}
+  <div class="row" style="margin-top:18px"><button class="btn" type="submit" id="jGo">Make my join code</button></div></form></div>
+  <div class="stack"><div class="panel"><h3>What happens next</h3><ol class="howto muted"><li>You send your join code to ${esc(g.org||'the organizer')}.</li><li>They draw names and post one results link.</li><li>Open it <b>on this same phone and browser</b> — your key lives here — and break your seal.</li></ol></div>${trust()}</div></div></section>${footer}`}
+function joinedView(g,k){
+ return groupBand(g,`<span class="chip done"><i></i>You’re in</span>`)+`<section class="wrap sec"><div class="cols"><div class="panel"><h2>Send this code to ${esc(g.org||'the organizer')}</h2><p>It holds your name, wishlist and public key — nothing secret.</p>
+  <div class="codebox">${esc(k.code)}</div>
+  <div class="row" style="margin-top:12px"><button class="btn small" data-copy="code">Copy code</button><a class="btn quiet small" href="${esc(wa(`My Secret Santa join code for “${g.name}”: ${k.code}`))}" target="_blank" rel="noopener">Send on WhatsApp</a></div>
+  <p class="muted small" style="margin-top:18px">When names are drawn, open the results link on this phone in this browser.</p>
+  <div class="row" style="margin-top:10px"><button class="linkbtn" id="rejoin">Start over with a new code</button></div></div>
+  <div class="stack"><div class="panel"><details><summary>Switching phones or browsers?</summary><p class="muted small" style="margin-top:6px">Save this key backup somewhere private. Paste it when you open the results on another device. Don’t share it — it opens your envelope.</p><div class="codebox">${esc(k.backup||'')}</div><div class="row" style="margin-top:10px"><button class="btn quiet small" data-copy="backup">Copy key backup</button></div></details></div>${trust()}</div></div></section>${footer}`}
+function badLink(){return `<div class="wrap sec"><div class="panel"><h2>That link looks broken</h2><p>It may have been cut off when it was pasted. Ask for it again.</p><div class="row" style="margin-top:16px"><a class="btn" href="#">Home</a></div></div></div>`}
+
+function openView(){
+ const R=V.r;if(!R)return badLink();
+ const g=R.g;
+ if(!V.me){
+  return groupBand(g,`<span class="chip done"><i></i>Names drawn</span>`)+`<section class="wrap sec"><div class="cols"><div class="panel"><h2>${V.tried?'No envelope for this phone':'Looking for your envelope…'}</h2>
+   ${V.tried?`<p>This browser doesn’t hold a key that opens any of the ${R.e.length} envelopes. Open the link on the phone and browser you joined with — or paste your key backup.</p>
+   <form id="keyF" style="margin-top:14px"><textarea id="keyIn" placeholder="KEY-…" style="min-height:70px"></textarea><div class="row" style="margin-top:10px"><button class="btn small" type="submit">Try this key</button></div></form>`:''}</div>
+   <div class="stack"><div class="panel"><h2>Who’s in</h2><ul class="people">${R.m.map((m,i)=>`<li><span class="av" style="background:${hues[i%hues.length]}">${esc(initials(m.n))}</span><span class="nm">${esc(m.n)}</span></li>`).join('')}</ul></div></div></div></section>${footer}`}
+ const me=V.me,to=R.m[me.to];
+ if(!V.opened)return groupBand(g,`<span class="chip done"><i></i>Names drawn</span>`)+`<section class="wrap sec"><div class="panel" style="max-width:640px;margin:0 auto"><div class="reveal">${envelope('You’re the Secret Santa for',to.n)}
+   <h2>${esc(R.m[me.i].n)}, your envelope is here</h2><p class="muted" style="max-width:30em">Only your key can open it. Make sure nobody’s looking over your shoulder.</p><button class="btn" id="openEnv">Break the seal</button></div></div></section>${footer}`;
+ return groupBand(g,`<span class="chip done"><i></i>Names drawn</span>`)+`<section class="wrap sec"><div class="cols"><div class="stack">
+  <div class="panel"><div class="spread"><div><p class="muted small">You’re the Secret Santa for</p><h2 style="font-size:clamp(30px,4vw,42px);margin-top:4px">${esc(to.n)}</h2></div><div class="av" style="width:56px;height:56px;font-size:20px;background:${hues[me.to%hues.length]}">${esc(initials(to.n))}</div></div>${wishView(to.w)}</div>
+  ${aiPanel(to)}
+ </div><div class="stack">
+  <div class="panel"><h2>Who’s in</h2><ul class="people">${R.m.map((m,i)=>`<li><span class="av" style="background:${hues[i%hues.length]}">${esc(initials(m.n))}</span><span class="nm">${esc(m.n)}${i===me.i?' <span class="tag">(you)</span>':''}</span></li>`).join('')}</ul></div>
+  <div class="panel"><h3>Keep it secret</h3><p class="muted" style="margin-top:6px">This page stays on your phone. To ask ${esc(to.n)} something without giving yourself away, have the AI draft a casual question — then ask it in the group chat, or get a friend to slip it in.</p></div>
+  ${trust()}
+ </div></div></section>${footer}`}
+const AIS=[['Five ideas within budget','Give me five specific gift ideas within the budget, each with one line on why it suits them.'],
+ ['Something I can make','Suggest two or three things I could make by hand before the exchange, with what I need and how long each takes.'],
+ ['An experience instead','Suggest experiences or plans I could gift instead of an object, that fit the budget.'],
+ ['Help with the card','Help me write a short, warm card message. Give me three versions in different tones.'],
+ ['Sneaky questions','Draft three casual questions I could drop into conversation to learn what to get them, without giving away that I’m their Secret Santa.']];
+function aiPanel(to){
+ return `<div class="panel studio ai"><h2>Plan it with AI</h2><p>Pick what you need. We’ll write a prompt with ${esc(to.n)}’s wishlist and your budget, ready for Claude or ChatGPT.</p>
+  <div class="chips" id="aiChips">${AIS.map((c,i)=>`<button type="button" data-ai="${i}" aria-pressed="${i===V.ai}">${esc(c[0])}</button>`).join('')}</div>
+  <label for="aiExtra" style="color:#fff">Anything to add? <small style="color:rgba(255,255,255,.75)">(optional)</small></label>
+  <textarea id="aiExtra" placeholder="She just moved flats; I’m good at sewing; we joke about pineapples…" style="background:#fff;color:#1f1517;border-color:transparent"></textarea>
+  <div class="prompt" id="aiPrompt"></div>
+  <div class="row" style="margin-top:14px"><a class="btn light" id="toClaude" target="_blank" rel="noopener">Open in Claude</a><a class="btn ghost" id="toGpt" target="_blank" rel="noopener">Open in ChatGPT</a><button class="btn ghost" data-copy="prompt">Copy prompt</button></div></div>`}
+function buildPrompt(){
+ const R=V.r,to=R.m[V.me.to],g=R.g,d=daysTo(g.date),w=to.w||{};
+ const lines=WISH.map(([k,l])=>`- ${l}: ${w[k]||'(not filled in)'}`).join('\n');
+ const extra=($('#aiExtra')?.value||'').trim();
+ return `I'm the Secret Santa for a friend in our group's gift exchange. Help me plan a thoughtful, personal gift.
+
+What they wrote about themselves:
+${lines}
+
+Budget: ${g.budget||'not set'}. Exchange day: ${g.date?fmtDate(g.date)+(d!=null?` (${d} days from now)`:''):'not set'}.${g.note?`\nOrganizer's note: ${g.note}`:''}${extra?`\nMore context from me: ${extra}`:''}
+
+${AIS[V.ai][1]}
+
+Be specific (real items, kinds of shops, exact handmade projects), respect the budget and their "please no" list, and favour meaningful ideas that connect to what they wrote. Keep it tight.`}
+function patchAI(){const p=$('#aiPrompt');if(!p)return;const t=buildPrompt();p.textContent=t;$('#toClaude').href='https://claude.ai/new?q='+encodeURIComponent(t);$('#toGpt').href='https://chatgpt.com/?q='+encodeURIComponent(t)}
+function trust(){return `<div class="panel"><details><summary>How this keeps the secret</summary><ul class="trust small">
+ <li>Each person’s phone makes its own key pair when they join. Only the public half leaves the phone, inside the join code.</li>
+ <li>The draw runs in the organizer’s browser for a moment, encrypts each match to its giver’s public key, and keeps only the locked envelopes. No screen shows the matches.</li>
+ <li>The results link holds every envelope, but each one opens only with its owner’s private key.</li>
+ <li>There’s no server: nothing about your group is stored anywhere except your devices and the links you share.</li></ul></details></div>`}
+
+/* ---------- pass the phone ---------- */
+const P={phase:'setup',names:[],excl:[],map:null,order:[],i:0,shown:false};
+function passView(){
+ if(P.phase==='setup')return `<section class="band"><div class="wrap gband"><h1>Pass the phone</h1><p style="margin-top:12px;max-width:40em;color:rgba(255,255,255,.9)">For drawing names in person. Add everyone, then hand the phone round: each person sees only their own match, and nothing is saved anywhere.</p></div></section>
+  <section class="wrap sec"><div class="cols"><div class="panel"><h2>Who’s playing</h2>
+   <form class="row" id="pAddF" style="margin-top:14px" autocomplete="off"><input type="text" id="pName" maxlength="40" placeholder="Name" style="flex:1;min-width:160px"><button class="btn small" type="submit">Add</button></form>
+   <ul class="people" id="pList"></ul><div class="row" style="margin-top:22px"><button class="btn pine" id="pDraw">Draw names</button></div></div>
+   <div class="panel"><h2>Keep apart</h2><p>Couples or anyone who shouldn’t draw each other.</p><div class="pairs" id="pPairs"></div><div id="pExBox"></div></div></div></section>`;
+ if(P.phase==='done')return `<section class="wrap passbox"><div><h1>Everyone has their name.</h1><p class="muted">The matches are gone from this phone. Happy gifting.</p><div class="row" style="justify-content:center;margin-top:24px"><button class="btn" id="pAgain">Start a new draw</button><a class="btn quiet" href="#">Home</a></div></div></section>`;
+ const who=P.order[P.i];
+ if(!P.shown)return `<section class="wrap passbox"><div><p class="muted">${P.i+1} of ${P.order.length}</p><h1>Pass the phone to</h1><div class="bigname">${esc(who)}</div><p class="muted" style="margin-top:18px">Everyone else, look away.</p><div class="row" style="justify-content:center;margin-top:26px"><button class="btn" id="pShow">I’m ${esc(who)} — show me</button></div></div></section>`;
+ return `<section class="wrap passbox"><div style="width:100%"><div class="reveal" style="padding-top:70px">${envelope(who+', you’re buying for',P.map[who])}
+  <div class="row" style="justify-content:center"><button class="btn" id="pOpen">Break the seal</button><button class="btn quiet" id="pHide" hidden>Got it — hide</button></div></div></div></section>`}
+function patchPass(){
+ const l=$('#pList');if(l)l.innerHTML=P.names.length?P.names.map((n,i)=>`<li><span class="av" style="background:${hues[i%hues.length]}">${esc(initials(n))}</span><span class="nm">${esc(n)}</span><button class="xbtn" data-prm="${i}" aria-label="Remove ${esc(n)}">×</button></li>`).join(''):`<li class="muted">Add at least three people.</li>`;
+ const pp=$('#pPairs');if(pp)pp.innerHTML=P.excl.length?P.excl.map((p,i)=>`<span class="pair">${esc(p[0])} ↔ ${esc(p[1])}<button class="xbtn" data-punex="${i}" aria-label="Remove pair">×</button></span>`).join(''):`<span class="muted small">No pairs yet.</span>`;
+ const eb=$('#pExBox');if(eb)eb.innerHTML=P.names.length>=2?`<div class="grid2" style="margin-top:8px"><div><label for="pA">Person</label><select id="pA">${P.names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div><div><label for="pB">Shouldn’t get</label><select id="pB">${P.names.map((n,i)=>`<option ${i===1?'selected':''}>${esc(n)}</option>`).join('')}</select></div></div><div class="row" style="margin-top:12px"><button class="btn quiet small" id="pAddEx">Add pair</button></div>`:'';
+}
+
+/* ---------- actions ---------- */
+async function memberCode(gid,n,w,pub){return 'SEAL-'+await pack({g:gid,n,w,k:pub})}
+async function createGroup(){
+ const name=$('#cName').value.trim(),my=$('#cMyName').value.trim(),me=$('#cMe').checked;
+ if(!name)return toast('Give the group a name.');if(!my)return toast('Add your name.');
+ const gid=rid(8);
+ const g={id:gid,name,budget:$('#cBudget').value.trim(),date:$('#cDate').value,note:$('#cNote').value.trim(),org:my};
+ const o={g,invite:await pack(g),members:[],excl:[],results:null,at:Date.now()};
+ if(me){const k=await newKeys(),w=readWish('c');o.members.push({n:my,w,k:k.pub,mine:true});
+  saveKey(gid,{n:my,priv:k.priv,pub:k.pub,g,at:Date.now(),code:await memberCode(gid,my,w,k.pub),backup:'KEY-'+await pack({g:gid,priv:k.priv,pub:k.pub})})}
+ saveOrg(gid,o);location.hash='org-'+gid;toast('Group created. Send the invite link.');
+}
+async function addCodes(){
+ const o=orgs()[V.gid],txt=$('#codesIn').value,codes=txt.match(/SEAL-[A-Za-z0-9_-]+/g)||[];
+ if(!codes.length)return toast('No join codes found in that text.');
+ let added=0,skipped=[];
+ for(const c of codes){try{const m=await unpack(c.slice(5));
+  if(m.g!==o.g.id){skipped.push('a code from another group');continue}
+  const at=o.members.findIndex(x=>x.k===m.k);
+  if(at>=0){o.members[at]={...o.members[at],n:m.n,w:m.w||{}};continue}
+  if(o.members.some(x=>x.n.toLowerCase()===String(m.n).toLowerCase())){skipped.push(`a second “${m.n}”`);continue}
+  o.members.push({n:String(m.n).slice(0,40),w:m.w||{},k:m.k});added++}catch{skipped.push('a code that was cut off')}}
+ saveOrg(V.gid,o);$('#codesIn').value='';patchOrg();
+ toast(`${added} added${skipped.length?` · skipped ${skipped.join(', ')}`:''}.`);
+}
+async function draw(){
+ const o=orgs()[V.gid],ms=o.members;
+ if(ms.length<3)return toast('You need at least three people.');
+ const idx=ms.map((_,i)=>i),byName=n=>ms.findIndex(m=>m.n===n),banned=new Set();
+ (o.excl||[]).forEach(([a,b])=>{const i=byName(a),j=byName(b);if(i>=0&&j>=0){banned.add(i+'|'+j);banned.add(j+'|'+i)}});
+ let map=drawLoop(idx,banned);
+ if(!map)return toast('Those keep-apart pairs make a draw impossible. Remove one and try again.');
+ if(!await ask(o.results?'Draw again?':'Draw names now?',`${ms.length} people will each get a sealed envelope.${o.results?' Post the new results link — the old one is replaced.':''}`,'Draw & seal'))return;
+ const d=rid(8),e=[];
+ for(const i of idx)e.push(await seal(ms[i].k,{d,to:map[i],i}));
+ map=null;
+ o.results=await pack({g:o.g,d,m:ms.map(m=>({n:m.n,w:m.w})),e});
+ saveOrg(V.gid,o);const k=keys()[V.gid];if(k){k.results=o.results;saveKey(V.gid,k)}
+ render();toast('Sealed. Post the results link in your group chat.');
+}
+async function findMine(R,extraKey){
+ const ks=extraKey?[extraKey]:[keys()[R.g.id]].filter(Boolean);
+ for(const k of ks)for(let i=0;i<R.e.length;i++){try{const x=await unseal(k.priv,R.e[i]);if(x.d===R.d)return{...x,i}}catch{}}
+ return null}
+
+/* ---------- events ---------- */
+app.addEventListener('submit',async e=>{
+ e.preventDefault();const id=e.target.id;
+ try{
+ if(id==='createF')await createGroup();
+ else if(id==='codesF')await addCodes();
+ else if(id==='joinF'){const n=$('#jName').value.trim();if(!n)return toast('Add your name first.');const b=$('#jGo');b.disabled=true;
+  const k=await newKeys(),w=readWish('j'),g=V.g;
+  saveKey(g.id,{n,priv:k.priv,pub:k.pub,g,at:Date.now(),code:await memberCode(g.id,n,w,k.pub),backup:'KEY-'+await pack({g:g.id,priv:k.priv,pub:k.pub})});
+  V.again=false;render();toast('Done — now send your code.')}
+ else if(id==='pasteF'){const t=$('#pasteIn').value.trim(),m=t.match(/#((?:join|open)=[A-Za-z0-9_-]+)/);if(m)location.hash=m[1];else toast('That doesn’t look like a Sealed link.')}
+ else if(id==='keyF'){const t=$('#keyIn').value.trim().match(/KEY-([A-Za-z0-9_-]+)/);if(!t)return toast('Paste the whole KEY- code.');
+  const k=await unpack(t[1]);if(k.g!==V.r.g.id)return toast('That key is for a different group.');
+  const mine=await findMine(V.r,k);if(!mine)return toast('That key doesn’t open any envelope here.');
+  saveKey(k.g,{...(keys()[k.g]||{}),priv:k.priv,pub:k.pub,g:V.r.g,n:V.r.m[mine.i].n,results:V.raw,at:Date.now()});V.me=mine;render()}
+ else if(id==='pAddF'){const t=$('#pName'),n=t.value.trim();if(!n)return;if(P.names.some(x=>x.toLowerCase()===n.toLowerCase()))return toast('That name’s already in.');P.names.push(n);t.value='';patchPass();t.focus()}
+ }catch(err){console.error(err);toast('Something went wrong — try again.')}
+});
+app.addEventListener('input',e=>{if(e.target.id==='aiExtra')patchAI();if(e.target.id==='cMe')$('#cWishBox').hidden=!e.target.checked});
+app.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.copy){const o=orgs()[V.gid],k=V.g?keys()[V.g.id]:null;
+  const txt={invite:o&&BASE+'#join='+o.invite,results:o&&BASE+'#open='+o.results,code:k?.code,backup:k?.backup,prompt:V.r&&buildPrompt()}[d.copy];if(txt)copy(txt)}
+ else if(d.rm!=null){const o=orgs()[V.gid],m=o.members[+d.rm];if(await ask(`Remove ${m.n}?`,'You can paste their code again later.','Remove')){o.members.splice(+d.rm,1);o.excl=(o.excl||[]).filter(p=>!p.includes(m.n));saveOrg(V.gid,o);patchOrg()}}
+ else if(t.id==='addEx'){const o=orgs()[V.gid],a=$('#exA').value,b=$('#exB').value;if(a===b)return toast('Pick two different people.');o.excl=o.excl||[];if(o.excl.some(p=>p.includes(a)&&p.includes(b)))return toast('Already kept apart.');o.excl.push([a,b]);saveOrg(V.gid,o);patchOrg()}
+ else if(d.unex!=null){const o=orgs()[V.gid];o.excl.splice(+d.unex,1);saveOrg(V.gid,o);patchOrg()}
+ else if(t.id==='drawBtn')draw();
+ else if(t.id==='rejoin'){if(await ask('Make a new code?','Your old code stops working. Send the new one to the organizer.','New code')){V.again=true;render()}}
+ else if(t.id==='openEnv'){$('#envEl').classList.add('open');t.disabled=true;try{localStorage.setItem('sealed:opened-'+V.r.d,'1')}catch{}
+  setTimeout(()=>{V.opened=true;render();patchAI()},matchMedia('(prefers-reduced-motion:reduce)').matches?600:2400)}
+ else if(d.ai!=null){V.ai=+d.ai;$$('[data-ai]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ai===d.ai));patchAI()}
+ else if(d.prm!=null){const n=P.names[+d.prm];P.names.splice(+d.prm,1);P.excl=P.excl.filter(p=>!p.includes(n));patchPass()}
+ else if(d.punex!=null){P.excl.splice(+d.punex,1);patchPass()}
+ else if(t.id==='pAddEx'){const a=$('#pA').value,b=$('#pB').value;if(a===b)return toast('Pick two different people.');if(P.excl.some(p=>p.includes(a)&&p.includes(b)))return toast('Already kept apart.');P.excl.push([a,b]);patchPass()}
+ else if(t.id==='pDraw'){if(P.names.length<3)return toast('Add at least three people.');const banned=new Set();P.excl.forEach(([a,b])=>{banned.add(a+'|'+b);banned.add(b+'|'+a)});const m=drawLoop(P.names,banned);if(!m)return toast('Those pairs make a draw impossible. Remove one.');Object.assign(P,{map:m,order:P.names.slice(),i:0,shown:false,phase:'turn'});render()}
+ else if(t.id==='pShow'){P.shown=true;render()}
+ else if(t.id==='pOpen'){$('#envEl').classList.add('open');t.hidden=true;setTimeout(()=>{const h=$('#pHide');if(h)h.hidden=false},matchMedia('(prefers-reduced-motion:reduce)').matches?100:1500)}
+ else if(t.id==='pHide'){P.shown=false;P.i++;if(P.i>=P.order.length){P.map=null;P.phase='done'}render()}
+ else if(t.id==='pAgain'){Object.assign(P,{phase:'setup',map:null,order:[],i:0,shown:false});render()}
+});
+
+/* ---------- routing ---------- */
+async function route(){
+ const h=location.hash.slice(1);
+ V={view:'home',ai:0};
+ try{
+  if(h.startsWith('join=')){V.view='join';V.g=await unpack(h.slice(5)).catch(()=>null)}
+  else if(h.startsWith('joined-')){const k=keys()[h.slice(7)];V.view='join';V.g=k?.g}
+  else if(h.startsWith('org-')){V.view='org';V.gid=h.slice(4)}
+  else if(h.startsWith('open=')){V.view='open';V.raw=h.slice(5);V.r=await unpack(V.raw).catch(()=>null);
+   if(V.r){render();V.me=await findMine(V.r);V.tried=true;
+    if(V.me){const k=keys()[V.r.g.id];if(k&&k.results!==V.raw){k.results=V.raw;saveKey(V.r.g.id,k)}try{V.opened=localStorage.getItem('sealed:opened-'+V.r.d)==='1'}catch{}}}}
+  else if(h==='pass')V.view='pass';
+ }catch{}
+ render();if(V.view==='open'&&V.opened)patchAI();
+ if(h==='start')setTimeout(()=>$('#start')?.scrollIntoView({behavior:'smooth'}),30);
+}
+addEventListener('hashchange',route);
+if(!window.crypto?.subtle||!window.CompressionStream){app.innerHTML=`<div class="wrap sec"><div class="panel"><h2>This browser is too old</h2><p>Open the link in a recent Chrome, Safari, Edge or Firefox.</p></div></div>`}
+else route();
+}
+</script>
+</body>
+</html>
